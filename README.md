@@ -1,10 +1,18 @@
 # Penny Ledger
 
-A small GBP payment simulator built with Python, FastAPI and SQLAlchemy. Send a payment, repeat the same request and check the resulting balances against the audit trail. The dashboard and the interactive API docs use the same ledger.
+**[Try the live demo →](https://luffyfan789.github.io/python-payment-ledger/)** · No installation or sign-in. The first visit loads Python and SQLite in your browser.
 
-![Penny Ledger dashboard with Alice and Bob's balances, the transfer form and recorded activity](docs/dashboard.png)
+A small GBP payment simulator built with Python, FastAPI and SQLAlchemy. Send a payment, repeat the same request and check the resulting balances against the audit trail. The dashboard and local API docs use the same ledger.
+
+[![Penny Ledger dashboard with Alice and Bob's balances, the transfer form and recorded activity](docs/dashboard.png)](https://luffyfan789.github.io/python-payment-ledger/)
 
 **Simulation only.** All funds are fictional. The API has unrestricted demo funding, no authentication and no connection to banks, cards or payment providers. Keep the server on a trusted local machine.
+
+## Online demo
+
+The [public demo](https://luffyfan789.github.io/python-payment-ledger/) runs the same FastAPI handlers, SQLAlchemy models and transfer rules in a dedicated [Pyodide](https://pyodide.org/) worker. SQLite data stays in the browser tab. Refreshing restores the session when browser storage is available. A new tab can start a separate demo. No shared funding endpoint is exposed.
+
+The browser handles requests one at a time. For concurrent requests, PostgreSQL or interactive Swagger documentation, run the server locally. The [browser adapter](demo/) loads a pinned Python runtime from jsDelivr and keeps all transfers inside the tab.
 
 ## Run locally
 
@@ -104,6 +112,17 @@ PENNY_BROWSER=webkit python -m pytest -q tests/browser.py
 ```
 
 Set `PENNY_BROWSER=chrome` to use an existing local Chrome installation. CI runs the browser checks in Chrome and smoke-tests both the Compose service and a standalone SQLite container.
+
+## Browser build
+
+Run the following from a fresh checkout to preview the [published files](https://github.com/Luffyfan789/python-payment-ledger/tree/gh-pages) on a local static server. The build writes only to an empty or new `dist/` directory.
+
+```sh
+python demo/build.py
+python -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [the static preview](http://127.0.0.1:8080/). To exercise this build in Chrome, run `PENNY_BROWSER=chrome PENNY_TEST_DEMO=1 python -m pytest -q tests/browser.py` with the browser dependencies installed. This test needs internet access to load Pyodide. It checks transfer, refresh, same-key retry, conflict, overdraft, reversal and reset, and verifies that no payment is posted over the network.
 
 ## Type and illustration
 

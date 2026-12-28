@@ -294,7 +294,7 @@ def test_confirmed_reset_discards_an_unrecoverable_draft(page):
     not (os.getenv("GITHUB_ACTIONS") or os.getenv("PENNY_TEST_DEMO")),
     reason="The browser build downloads Pyodide. Set PENNY_TEST_DEMO=1 to include it.",
 )
-def test_static_demo(browser, tmp_path):
+def test_static_demo(browser, tmp_path, capsys):
     """Serve only the release files under a project path, with no API server."""
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -335,6 +335,7 @@ def test_static_demo(browser, tmp_path):
             original = tab.locator("#requestData dd").first.inner_text()
             key = tab.locator("#requestData dd").last.inner_text()
             tab.reload()
+            expect(tab.locator("#retry")).to_be_visible(timeout=95000)
             expect(tab.locator("#retry")).to_be_enabled(timeout=95000)
             tab.locator("#retry").click()
             expect(tab.locator("#http")).to_have_text("HTTP 200")
@@ -342,6 +343,21 @@ def test_static_demo(browser, tmp_path):
             expect(tab.locator("#requestData dd").first).to_have_text(original)
             balances(tab, "£7.25", "£2.75", 2)
             tab.locator("#another").click()
+            # Produce the README preview from this isolated simulated session.
+            tab.set_viewport_size({"width": 1280, "height": 840})
+            amount.evaluate("(input) => input.blur()")
+            tab.evaluate("document.fonts.ready")
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # Export this release's preview from the CI browser for the documentation commit.
+            if os.getenv("GITHUB_ACTIONS"):
+                import base64
+                preview = base64.b64encode(tab.screenshot(full_page=True)).decode("ascii")
+                with capsys.disabled():
+                    print("\nREADME screenshot")
+                    for i in range(0, len(preview), 4096):
+                        print("PNG", i, preview[i:i + 4096])
+                    print("End of README screenshot")
+            tab.set_viewport_size({"width": 375, "height": 812})
             amount.fill("1")
             tab.locator("#advanced summary").click()
             tab.locator("#key").fill(key)
@@ -361,6 +377,19 @@ def test_static_demo(browser, tmp_path):
             balances(tab, "£10.00", "£0.00", 1)
             assert not posts, "A simulated payment left the browser"
             assert not errors
+
+            # A failed refresh must not replace the fatal reload action with a
+            # retry that posts to a dead worker. Simulate a worker crash once.
+            tab.evaluate("""() => {
+                Worker.prototype.postMessage = function () {
+                    this.dispatchEvent(new ErrorEvent("error", {message: "test crash"}));
+                };
+            }""")
+            tab.locator("#refresh").click()
+            expect(tab.locator("#transfer")).to_have_attribute("aria-busy", "false")
+            expect(tab.locator("#recover")).to_have_text("Reload demo")
+            expect(tab.locator("#send")).to_be_disabled()
+            expect(tab.locator("#refresh")).to_be_disabled()
         finally:
             context.close()
             server.shutdown()
