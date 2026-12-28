@@ -11,13 +11,42 @@ const money = pence => gbp.format(pence / 100);
 const names = ["Alice", "Bob"];
 const accountPath = id => "/accounts/" + encodeURIComponent(id);
 
+const amountField = $("amount");
+let rejectedEdit = false;
+
 function pence(text) {
-  // Never multiply a floating-point pound value to construct a payment.
-  const match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text.trim());
-  if (!match) return null;
-  const amount = Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+  if (!/^[0-9]{1,12}$/.test(text)) return null;
+  const amount = Number(text);
   return amount > 0 && amount <= 100_000_000_000 ? amount : null;
 }
+
+// Reject an entire invalid edit. Stripping punctuation could turn a pasted
+// "1e3" into 13 or "-50" into a positive transfer.
+function rejectEdit(event, text) {
+  if (!/[^0-9]/.test(text)) return;
+  event.preventDefault();
+  rejectedEdit = true;
+  problem("amount", "Use digits only. Enter 275 for £2.75.");
+  updateControls();
+}
+
+amountField.addEventListener("beforeinput", event => {
+  if (event.data) rejectEdit(event, event.data);
+});
+amountField.addEventListener("paste", event => rejectEdit(event, event.clipboardData.getData("text")));
+amountField.addEventListener("drop", event => rejectEdit(event, event.dataTransfer.getData("text")));
+amountField.addEventListener("input", event => {
+  // Some keyboards and autofill edits skip cancellable beforeinput.
+  if (/[^0-9]/.test(amountField.value)) {
+    const text = amountField.value;
+    amountField.value = "";
+    rejectEdit(event, text);
+    return;
+  }
+  rejectedEdit = false;
+  clearErrors();
+  updateControls();
+});
 
 function makeKey() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),
@@ -76,7 +105,8 @@ function updateControls() {
   $("another").disabled = busy;
   $("recover").disabled = busy;
   $("transfer").setAttribute("aria-busy", String(busy));
-  const value = pence($("amount").value);
+  const value = rejectedEdit ? null : pence(amountField.value);
+  $("send").disabled = rejectedEdit;
   $("sendText").textContent = !accounts.length ? (busy ? "Preparing demo…" : "Demo unavailable")
     : busy ? "Working…" : value ? "Send " + money(value) : "Send transfer";
 }
@@ -237,6 +267,7 @@ async function setup(fresh = false) {
 
 function clearErrors() {
   for (const id of ["amount", "key"]) {
+    if (id === "amount" && rejectedEdit) continue;
     $(id).removeAttribute("aria-invalid");
     $(id + "Error").hidden = true;
   }
@@ -255,8 +286,9 @@ function showForm(order) {
   $("payment").hidden = false;
   $("transfer").setAttribute("aria-labelledby", "transferTitle");
   $("advanced").open = false;
+  rejectedEdit = false;
   clearErrors();
-  $("amount").value = order ? (order.body.amount_pence / 100).toFixed(2) : "2.75";
+  amountField.value = order ? String(order.body.amount_pence) : "275";
   $("key").value = order ? order.key : makeKey();
   if (order) sender = demo.ids.indexOf(order.body.source_id);
   showDirection();
@@ -327,11 +359,11 @@ async function post(order) {
 
 $("payment").addEventListener("submit", event => {
   event.preventDefault();
-  if (busy || stale || !accounts.length || demo.order) return;
+  if (busy || stale || !accounts.length || demo.order || rejectedEdit) return;
   clearErrors();
-  const amount = pence($("amount").value);
+  const amount = pence(amountField.value);
   if (amount === null) {
-    problem("amount", "Enter £0.01 to £1,000,000,000.00 with at most two decimal places.");
+    problem("amount", "Enter 1 to 100,000,000,000 pence using digits only.");
     return;
   }
   const key = $("key").value;
@@ -347,7 +379,6 @@ $("payment").addEventListener("submit", event => {
   run(() => post({ body, key }));
 });
 
-$("amount").addEventListener("input", () => { clearErrors(); updateControls(); });
 $("key").addEventListener("input", clearErrors);
 $("newKey").addEventListener("click", () => {
   $("key").value = makeKey();
@@ -367,8 +398,8 @@ $("another").addEventListener("click", () => {
   saveDemo();
   showForm();
   updateControls();
-  $("amount").focus();
-  $("amount").select();
+  amountField.focus();
+  amountField.select();
 });
 $("refresh").addEventListener("click", () => run(refresh));
 $("reset").addEventListener("click", () => {

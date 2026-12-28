@@ -88,10 +88,9 @@
               <span id="available"></span>
             </div>
             <div class="amount-input">
-              <span aria-hidden="true">£</span>
-              <input id="amount" type="text" inputmode="decimal" value="2.75" required
-                     aria-label="Amount in pounds" aria-describedby="available amountError">
-              <span class="currency" aria-hidden="true">GBP</span>
+              <input id="amount" type="text" inputmode="numeric" pattern="[0-9]+" value="275" required
+                     aria-label="Amount in pence" aria-describedby="available amountError">
+              <span class="currency" aria-hidden="true">PENCE</span>
             </div>
             <p class="error" id="amountError" role="alert" hidden></p>
             <details id="advanced">

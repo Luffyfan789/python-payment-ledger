@@ -87,7 +87,7 @@ def test_transfer_retry_reverse_and_reset(page):
 
     page.locator("#another").click()
     page.get_by_role("button", name="Swap sender and recipient").click()
-    page.get_by_label("Amount in pounds").fill("0.01")
+    page.get_by_label("Amount in pence").fill("1")
     reverse = transfer(page)
     assert reverse["source_id"] == original["destination_id"]
     balances(page, "£7.26", "£2.74", 3)
@@ -106,12 +106,53 @@ def test_transfer_retry_reverse_and_reset(page):
     assert len(page.request.get(old + "/history").json()) == 3
 
 
+def test_amount_accepts_only_integer_pence(page):
+    field = page.get_by_label("Amount in pence")
+    send = page.locator("#send")
+    expect(field).to_have_attribute("inputmode", "numeric")
+    expect(field).to_have_value("275")
+    expect(send).to_have_text("Send £2.75")
+    field.focus()
+    for text in ("x", "e", "+", "-", ".", ",", " ", "£"):
+        field.press_sequentially(text)
+        expect(field).to_have_value("275")
+        expect(send).to_be_disabled()
+        expect(page.locator("#amountError")).to_contain_text("digits only")
+    # A rejected edit cannot accidentally post the previously visible amount.
+    field.press("Enter")
+    balances(page, "£10.00", "£0.00", 1)
+    field.press("Backspace")
+    expect(send).to_have_text("Send £0.27")
+    for kind in ("paste", "drop"):
+        prevented = field.evaluate("""(field, kind) => {
+            const e = new Event(kind, {bubbles: true, cancelable: true});
+            const data = {getData: () => "1e3"};
+            Object.defineProperty(e, kind === "paste" ? "clipboardData" : "dataTransfer",
+                                  {value: data});
+            return !field.dispatchEvent(e);
+        }""", kind)
+        assert prevented
+        expect(field).to_have_value("27")
+        expect(send).to_be_disabled()
+    for text in ("-50", "1.0", "1e3", "1 2", "£2", "１", "1,000"):
+        field.evaluate("""(el, text) => {
+            el.value = text;
+            el.dispatchEvent(new Event("input", {bubbles: true}));
+        }""", text)
+        expect(field).to_have_value("")
+        expect(send).to_be_disabled()
+    field.press_sequentially("105")
+    expect(send).to_have_text("Send £1.05")
+    assert transfer(page)["amount_pence"] == 105
+    balances(page, "£8.95", "£1.05", 2)
+
+
 def test_rejected_requests_and_precise_amounts(page):
-    for text in ("", "-1", "1.001", "0", "1e2", "1000000000.01"):
+    for text in ("", "0", "000", "100000000001", "1000000000000"):
         page.locator("#amount").fill(text)
         page.locator("#send").click()
         expect(page.locator("#amount")).to_have_attribute("aria-invalid", "true")
-    page.locator("#amount").fill("0.29")
+    page.locator("#amount").fill("29")
     page.locator("#advanced summary").click()
     page.locator("#key").fill("spaces not allowed")
     page.locator("#send").click()
@@ -125,9 +166,10 @@ def test_rejected_requests_and_precise_amounts(page):
     assert transfer(page, 409)["error"] == "idempotency_conflict"
     expect(page.locator("#keyError")).to_contain_text("HTTP 409")
     page.locator("#newKey").click()
-    page.locator("#amount").fill("100")
+    page.locator("#amount").fill("10000")
     assert transfer(page, 409)["error"] == "insufficient_funds"
     expect(page.locator("#amountError")).to_contain_text("insufficient funds")
+    expect(page.locator("#amount")).to_have_value("10000")
     balances(page, "£9.71", "£0.29", 2)
 
 
@@ -216,7 +258,7 @@ def test_keyboard_mobile_and_expanded_details(page):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.locator("#send").bounding_box()["height"] >= 44
     page.set_viewport_size({"width": 375, "height": 812})
-    page.locator("#amount").fill("1.50")
+    page.locator("#amount").fill("150")
     page.keyboard.press("Enter")
     balances(page, "£8.50", "£1.50", 2)
     expect(page.locator("#resultTitle")).to_be_focused()

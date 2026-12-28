@@ -27,13 +27,15 @@ For a separately managed database, set `DATABASE_URL` to a SQLAlchemy SQLite URL
 
 The dashboard uses the REST API to create a pair of demo accounts and fund Alice with £10 on first use. The browser tab keeps the account IDs and current payment request in session storage. Reloading the tab resumes the same demo.
 
+Enter **whole pence** using digits only. The Send button shows the amount in pounds before you confirm.
+
 | Action | What to check |
 | --- | --- |
-| Send £2.75 from Alice to Bob | HTTP 201. Alice has £7.25 and Bob has £2.75. Open the activity row to see the ID, timestamp and both accounts. |
+| Enter `275` to send £2.75 from Alice to Bob | HTTP 201. Alice has £7.25 and Bob has £2.75. Open the activity row to see the ID, timestamp and both accounts. |
 | Choose **Retry transfer** | HTTP 200. The original ID and timestamp return, with no additional posting. |
-| Start a **New transfer** for £100 | HTTP 409 for insufficient funds. Balances and history stay unchanged. |
+| Start a **New transfer** for £100 (`10000` pence) | HTTP 409 for insufficient funds. Balances and history stay unchanged. |
 | Copy a successful key from **Request details** and enter it for a different amount | HTTP 409 for an idempotency conflict. Generate a new key for a separate transfer. |
-| Swap the direction and send £0.01 | Bob pays Alice a penny. The combined balance stays at £10. |
+| Swap the direction and send £0.01 (`1` penny) | Bob pays Alice a penny. The combined balance stays at £10. |
 | Confirm **Reset demo** | The dashboard switches to a fresh pair. The earlier accounts and transfers remain in the database. |
 
 If the transfer response is lost, **Retry safely** uses the original key, amount and account IDs. A failed balance refresh leaves the last confirmed receipt intact. Recent activity merges the latest 50 records from each account and shows each transfer once.
