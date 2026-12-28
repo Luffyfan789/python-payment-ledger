@@ -100,13 +100,14 @@ async function api(path, body, key) {
 }
 
 function updateControls() {
+  $("transfer").setAttribute("aria-busy", String(busy));
+  if (window.pennySession?.stopped) return;
   $("controls").disabled = busy || stale || !accounts.length;
   $("refresh").disabled = busy || !demo.ids;
   $("reset").disabled = busy;
   $("retry").disabled = busy;
   $("another").disabled = busy;
   $("recover").disabled = busy;
-  $("transfer").setAttribute("aria-busy", String(busy));
   const value = rejectedEdit ? null : pence(amountField.value);
   $("send").disabled = rejectedEdit;
   $("sendText").textContent = !accounts.length ? (busy ? "Preparing demo…" : "Demo unavailable")
@@ -126,6 +127,7 @@ async function run(action) {
 }
 
 function warning(text, action) {
+  if (window.pennySession?.stopped) return; // Preserve the browser worker’s reload action.
   $("notice").hidden = !text;
   $("warning").textContent = text;
   $("recover").onclick = action ? () => run(action) : null;

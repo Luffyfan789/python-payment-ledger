@@ -7,11 +7,14 @@
   let counter = 0;
   let worker;
   let started = false;
+  let stopped = false;
   let state = {};
   let temporary = false;
   let timeout;
 
   function failure(message) {
+    if (stopped) return;
+    stopped = true;
     clearTimeout(timeout);
     worker?.terminate();
     console.error(message);
@@ -20,6 +23,9 @@
       reject(new Error("Ledger worker unavailable"));
     }
     requests.clear();
+    for (const id of ["controls", "refresh", "reset", "retry", "another"]) {
+      element(id).disabled = true;
+    }
     element("notice").hidden = false;
     element("warning").textContent = started
       ? "The browser ledger stopped. Reload to recover your last saved state."
@@ -58,6 +64,7 @@
   }
 
   window.pennySession = {
+    get stopped() { return stopped; },
     restore: () => state.demo || {},
     save(demo) {
       state.demo = demo;
@@ -68,6 +75,7 @@
   // Match the Fetch response shape used by the self-hosted dashboard.
   window.pennyRequest = (path, { method = "GET", headers = {}, body, signal }) =>
     new Promise((resolve, reject) => {
+      if (stopped) return reject(new Error("Ledger worker unavailable"));
       const id = ++counter;
       const abort = () => {
         requests.delete(id);
@@ -79,6 +87,7 @@
     });
 
   function receive({ data }) {
+    if (stopped) return;
     if (data.type === "progress") {
       element("sendText").textContent = data.text;
       return;
