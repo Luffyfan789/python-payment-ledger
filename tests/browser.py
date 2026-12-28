@@ -313,12 +313,14 @@ def test_static_demo(browser, tmp_path):
             errors, posts = [], []
             context.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
             context.on("requestfailed", lambda r: errors.append(f"{r.url} {r.failure}"))
+            context.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
             tab.on("pageerror", lambda error: errors.append(str(error)))
             tab.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
             tab.goto(f"http://127.0.0.1:{server.server_port}/python-payment-ledger/")
             expect(tab.locator(".simulation")).to_contain_text("No real money")
             expect(tab.locator("#send:enabled, #notice:not([hidden])")).to_be_visible(timeout=95000)
-            assert tab.locator("#send").is_enabled(), errors
+            if not tab.locator("#send").is_enabled():
+                pytest.fail("\n".join(errors) or tab.locator("#notice").inner_text())
             balances(tab, "£10.00", "£0.00", 1)
             assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
             amount = tab.get_by_label("Amount in pence")
