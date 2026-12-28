@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 240" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".41" stop-color="white" stop-opacity=".16"/>
+      <stop offset=".68" stop-color="white"/>
+    </linearGradient>
+    <mask id="mask"><path fill="url(#fade)" d="M0 0h640v240H0z"/></mask>
+    <linearGradient id="bottom" x2="0" y2="1">
+      <stop offset=".64" stop-color="white"/>
+      <stop offset=".95" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="taper"><path fill="url(#bottom)" d="M0 0h640v240H0z"/></mask>
+    <path id="wave" d="M-60 125C115 322 223 289 320 147S541-37 710 46"/>
+    <g id="waves">
+      <use xlink:href="#wave"/>
+      <use xlink:href="#wave" transform="rotate(1 330 143)"/>
+      <use xlink:href="#wave" transform="rotate(2 330 143)"/>
+      <use xlink:href="#wave" transform="rotate(3 330 143)"/>
+      <use xlink:href="#wave" transform="rotate(4 330 143)"/>
+      <use xlink:href="#wave" transform="rotate(5 330 143)"/>
+    </g>
+    <g id="ribbon">
+      <use xlink:href="#waves"/>
+      <use xlink:href="#waves" transform="rotate(6 330 143)"/>
+      <use xlink:href="#waves" transform="rotate(12 330 143)"/>
+      <use xlink:href="#waves" transform="rotate(18 330 143)"/>
+      <use xlink:href="#waves" transform="rotate(24 330 143)"/>
+      <use xlink:href="#waves" transform="rotate(30 330 143)"/>
+    </g>
+    <g id="loop">
+      <ellipse rx="54" ry="99"/>
+      <ellipse rx="54" ry="99" transform="rotate(3)"/>
+      <ellipse rx="54" ry="99" transform="rotate(6)"/>
+      <ellipse rx="54" ry="99" transform="rotate(9)"/>
+      <ellipse rx="54" ry="99" transform="rotate(12)"/>
+    </g>
+    <g id="lace">
+      <use xlink:href="#loop"/>
+      <use xlink:href="#loop" transform="rotate(15)"/>
+      <use xlink:href="#loop" transform="rotate(30)"/>
+      <use xlink:href="#loop" transform="rotate(45)"/>
+    </g>
+    <g id="wreath">
+      <use xlink:href="#lace"/>
+      <use xlink:href="#lace" transform="rotate(60)"/>
+      <use xlink:href="#lace" transform="rotate(120)"/>
+    </g>
+    <path id="p" fill-rule="evenodd" d="M-25-34H4c19 0 28 7 28 20C32 1 21 9 3 9h-4v15c0 5 4 6 12 6v4h-36v-4c7 0 10-1 10-6v-48c0-5-3-6-10-6zm24 4V5h4c9 0 14-6 14-19 0-11-5-16-14-16z"/>
+  </defs>
+  <!-- Interleaved lines inspired by an engraved banknote. -->
+  <g mask="url(#taper)">
+    <g mask="url(#mask)" stroke-width=".64">
+      <g stroke="#91d8b1" opacity=".48">
+        <use xlink:href="#ribbon" transform="translate(0 -42) rotate(-19 330 143)"/>
+        <use xlink:href="#ribbon" transform="translate(20 53) rotate(4 330 143)"/>
+      </g>
+      <use xlink:href="#ribbon" transform="translate(16 56) rotate(-28 330 143)" stroke="#f8da91" opacity=".38"/>
+    </g>
+  </g>
+  <g transform="translate(492 116)" stroke="#efd09a">
+    <circle r="103" fill="#103f35" stroke-width=".8"/>
+    <circle r="101" stroke-width=".55"/>
+    <use xlink:href="#wreath" opacity=".78" stroke-width=".65"/>
+    <circle r="81" stroke-width=".65"/>
+    <circle r="64" stroke-width="1.5" fill="#103f35"/>
+    <circle r="60" stroke-width=".7"/>
+    <circle r="56.5" stroke-width="4" stroke-dasharray="1.1 2.45"/>
+    <circle r="52.5" stroke-width="1"/>
+    <circle r="49" stroke-width=".5"/>
+    <use xlink:href="#p" transform="translate(2.5 2.5)" stroke-width="1"/>
+    <use xlink:href="#p" fill="#ffe4aa" stroke="#103f35" stroke-width="1.5"/>
+  </g>
+</svg>

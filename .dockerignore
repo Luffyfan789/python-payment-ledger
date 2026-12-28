@@ -1,0 +1,15 @@
+.git
+.venv
+**/__pycache__
+*.db
+.pytest_cache
+tests
+
+.qa
+.env*
+*.db-*
+*.sqlite*
+node_modules
+*.egg-info
+dist
+build

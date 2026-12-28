@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f4">
+  <title>Penny Ledger · GBP simulation</title>
+  <link rel="icon" href="/static/penny.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/static/fonts/instrument-sans.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/static/fonts/newsreader.woff2" crossorigin>
+  <link rel="stylesheet" href="/static/ledger.css">
+  <script src="/static/ledger.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.2 7M3 4v6h6"/></symbol>
+    <symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15.4-4.3L21 9m0-6v6h-6m6 5a9 9 0 0 1-15.4 4.3L3 15m0 6v-6h6"/></symbol>
+    <symbol id="swapIcon" viewBox="0 0 24 24"><path d="M3 8h18l-4-4m4 12H3l4 4"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="fund" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="attention" viewBox="0 0 24 24"><path d="M12 5v9m0 4v1"/></symbol>
+    <symbol id="keyIcon" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="5.5"/><path d="m12.5 11.5-10 10m3-3 3 3m0-6 2.5 2.5"/></symbol>
+  </svg>
+  <a class="skip" href="#transfer">Skip to transfer</a>
+  <header class="top">
+    <div class="wrap masthead">
+      <div class="brand"><img src="/static/penny.svg" width="38" height="38" alt="">Penny Ledger</div>
+      <div class="simulation"><span>LOCAL SIMULATION</span><span>No real money</span></div>
+      <a class="docs" href="/docs" target="_blank" rel="noopener">API docs <svg aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="toolbar">
+      <h1>Overview</h1>
+      <div class="tools">
+        <button id="refresh" type="button" disabled aria-label="Refresh balances" title="Refresh balances">
+          <svg aria-hidden="true"><use href="#refreshIcon"/></svg><span>Refresh</span>
+        </button>
+        <button id="reset" type="button" disabled>
+          <svg aria-hidden="true"><use href="#resetIcon"/></svg>Reset demo
+        </button>
+      </div>
+    </div>
+    <noscript>This dashboard requires JavaScript. You can also use the <a href="/docs">API documentation</a>.</noscript>
+    <div class="sr-only" id="announcement" role="status" aria-atomic="true"></div>
+    <p class="storage" id="storageWarning" hidden>Browser storage is unavailable. Keep this page open to retain your demo and retry key.</p>
+    <div class="notice" id="notice" hidden>
+      <span id="warning" role="alert"></span>
+      <button type="button" id="recover">Try again</button>
+    </div>
+
+    <div class="workspace">
+      <section class="note" aria-labelledby="balanceTitle">
+        <div class="face">
+          <h2 id="balanceTitle">Combined balance</h2>
+          <div class="denomination"><span id="total">—</span><span class="currency">GBP</span></div>
+        </div>
+        <div class="accounts">
+          <div>
+            <h3><span class="initial alice" aria-hidden="true">A</span>Alice</h3>
+            <p class="balance" id="aliceBalance">—</p>
+          </div>
+          <div>
+            <h3><span class="initial bob" aria-hidden="true">B</span>Bob</h3>
+            <p class="balance" id="bobBalance">—</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="transfer" id="transfer" aria-labelledby="transferTitle" tabindex="-1">
+        <form id="payment" method="post" action="/transfers" novalidate autocomplete="off">
+          <h2 id="transferTitle">New transfer</h2>
+          <fieldset id="controls" disabled>
+            <legend class="sr-only">Transfer details</legend>
+            <div class="direction">
+              <div><span class="label">From</span><strong id="from">Alice</strong></div>
+              <button class="swap" type="button" id="swap" aria-label="Swap sender and recipient" title="Swap sender and recipient">
+                <svg aria-hidden="true"><use href="#swapIcon"/></svg>
+              </button>
+              <div><span class="label">To</span><strong id="to">Bob</strong></div>
+            </div>
+            <div class="amount-label">
+              <label for="amount">Amount</label>
+              <span id="available"></span>
+            </div>
+            <div class="amount-input">
+              <span aria-hidden="true">£</span>
+              <input id="amount" type="text" inputmode="decimal" value="2.75" required
+                     aria-label="Amount in pounds" aria-describedby="available amountError">
+              <span class="currency" aria-hidden="true">GBP</span>
+            </div>
+            <p class="error" id="amountError" role="alert" hidden></p>
+            <details id="advanced">
+              <summary><svg aria-hidden="true"><use href="#keyIcon"/></svg>Idempotency key<svg class="chevron" aria-hidden="true"><use href="#down"/></svg></summary>
+              <div class="key-tools">
+                <input id="key" type="text" aria-label="Idempotency key" aria-describedby="keyHint keyError" spellcheck="false" autocapitalize="off" required maxlength="128">
+                <button id="newKey" type="button" title="Generate new key" aria-label="Generate new key">
+                  <svg aria-hidden="true"><use href="#refreshIcon"/></svg>
+                </button>
+              </div>
+              <p class="error" id="keyError" role="alert" hidden></p>
+              <p class="hint" id="keyHint">The same key and payment details return the original transfer. Generate a new key for a separate payment.</p>
+            </details>
+            <button class="primary" type="submit" id="send"><span id="sendText">Preparing demo…</span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+          </fieldset>
+        </form>
+
+        <div id="receipt" hidden>
+          <div class="result-head">
+            <span class="result-icon"><svg aria-hidden="true"><use id="resultIcon" href="#tick"/></svg></span>
+            <h2 id="resultTitle" tabindex="-1"></h2>
+            <span class="http" id="http"></span>
+          </div>
+          <div class="result-value" id="paid"></div>
+          <strong id="route"></strong>
+          <p id="explanation"></p>
+          <details id="request">
+            <summary>Request details<svg class="chevron" aria-hidden="true"><use href="#down"/></svg></summary>
+            <dl id="requestData"></dl>
+          </details>
+          <div class="actions">
+            <button type="button" class="secondary" id="retry"><svg aria-hidden="true"><use href="#refreshIcon"/></svg><span>Retry transfer</span></button>
+            <button type="button" class="primary" id="another">New transfer</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="activity" aria-labelledby="historyTitle">
+      <div class="activity-toolbar">
+        <h2 id="historyTitle">Recent activity</h2>
+        <div class="filters" role="group" aria-label="Filter activity">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="transfer" aria-pressed="false">Transfers</button>
+          <button type="button" data-filter="funding" aria-pressed="false">Funding</button>
+        </div>
+      </div>
+      <div class="columns" aria-hidden="true">
+        <span>Transaction</span><span>Reference</span><span>Date &amp; time</span><span>Amount</span>
+      </div>
+      <ul id="history"></ul>
+      <p id="empty">Loading activity…</p>
+      <button id="more" type="button" hidden>Show more</button>
+    </section>
+  </main>
+
+  <template id="row">
+    <li>
+      <details>
+        <summary>
+          <span class="transaction">
+            <span class="symbol"><svg aria-hidden="true"><use/></svg></span>
+            <span><strong></strong><span class="kind"></span></span>
+          </span>
+          <span class="reference"></span>
+          <time></time>
+          <strong class="amount"></strong>
+          <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+        </summary>
+        <dl></dl>
+      </details>
+    </li>
+  </template>
+
+  <dialog id="confirmReset" aria-labelledby="resetTitle" aria-describedby="resetInfo">
+    <form method="dialog">
+      <h2 id="resetTitle">Reset this demo?</h2>
+      <p id="resetInfo">Start with a fresh pair of accounts. Alice receives £10.00 and Bob starts at £0.00. Previous transfers stay in the ledger.</p>
+      <p id="uncertainReset" hidden>The last transfer is unconfirmed. Resetting will discard its saved retry key.</p>
+      <div class="actions">
+        <button class="secondary" value="cancel" autofocus>Cancel</button>
+        <button class="primary" value="confirm">Reset demo</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
