@@ -15,7 +15,7 @@ async function start(snapshot) {
   const paths = ["ledger/__init__.py", "ledger/main.py", "ledger/service.py",
     "ledger/db.py", "ledger/dashboard.py", "index.html", "bridge.py"];
   const files = Promise.all(paths.map(textFile));
-  importScripts(distribution + "pyodide.js");
+  const { loadPyodide } = await import(distribution + "pyodide.mjs");
   const py = await loadPyodide({ indexURL: distribution });
   postMessage({ type: "progress", text: "Loading FastAPI and SQLite…" });
   await py.loadPackage(["fastapi", "httpx", "sqlalchemy"]);

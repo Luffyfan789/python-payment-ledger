@@ -112,7 +112,7 @@
   }
 
   try {
-    worker = new Worker("./ledger-worker.js");
+    worker = new Worker("./ledger-worker.js", { type: "module" });
     worker.onmessage = receive;
     worker.onerror = event => failure(event.message);
     timeout = setTimeout(() => failure("Startup timed out"), 90000);
