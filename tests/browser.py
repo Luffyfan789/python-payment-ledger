@@ -121,6 +121,7 @@ def test_amount_accepts_only_integer_pence(page):
     # A rejected edit cannot accidentally post the previously visible amount.
     field.press("Enter")
     balances(page, "£10.00", "£0.00", 1)
+    field.press("End")  # Focus alone can leave the caret at the start.
     field.press("Backspace")
     expect(send).to_have_text("Send £0.27")
     for kind in ("paste", "drop"):
