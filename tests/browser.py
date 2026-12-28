@@ -294,7 +294,7 @@ def test_confirmed_reset_discards_an_unrecoverable_draft(page):
     not (os.getenv("GITHUB_ACTIONS") or os.getenv("PENNY_TEST_DEMO")),
     reason="The browser build downloads Pyodide. Set PENNY_TEST_DEMO=1 to include it.",
 )
-def test_static_demo(browser, tmp_path, capsys):
+def test_static_demo(browser, tmp_path):
     """Serve only the release files under a project path, with no API server."""
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -348,15 +348,8 @@ def test_static_demo(browser, tmp_path, capsys):
             amount.evaluate("(input) => input.blur()")
             tab.evaluate("document.fonts.ready")
             assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            # Export this release's preview from the CI browser for the documentation commit.
-            if os.getenv("GITHUB_ACTIONS"):
-                import base64
-                preview = base64.b64encode(tab.screenshot(full_page=True)).decode("ascii")
-                with capsys.disabled():
-                    print("\nREADME screenshot")
-                    for i in range(0, len(preview), 4096):
-                        print("PNG", i, preview[i:i + 4096])
-                    print("End of README screenshot")
+            if os.getenv("PENNY_SCREENSHOT"):
+                tab.screenshot(path=os.environ["PENNY_SCREENSHOT"], full_page=True)
             tab.set_viewport_size({"width": 375, "height": 812})
             amount.fill("1")
             tab.locator("#advanced summary").click()

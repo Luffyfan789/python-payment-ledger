@@ -122,7 +122,7 @@ python demo/build.py
 python -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the static preview](http://127.0.0.1:8080/). To exercise this build in Chrome, run `PENNY_BROWSER=chrome PENNY_TEST_DEMO=1 python -m pytest -q tests/browser.py` with the browser dependencies installed. This test needs internet access to load Pyodide. It checks transfer, refresh, same-key retry, conflict, overdraft, reversal and reset, and verifies that no payment is posted over the network.
+Open [the static preview](http://127.0.0.1:8080/). To exercise this build in Chrome, run `PENNY_BROWSER=chrome PENNY_TEST_DEMO=1 python -m pytest -q tests/browser.py` with the browser dependencies installed. The test needs internet access to load Pyodide. It checks transfer, refresh, same-key retry, conflict, overdraft, reversal and reset, and verifies that no payment is posted over the network. Set `PENNY_SCREENSHOT=docs/dashboard.png` on the test command to refresh the README preview.
 
 ## Type and illustration
 
