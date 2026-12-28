@@ -54,6 +54,7 @@ function makeKey() {
 }
 
 function readDemo() {
+  if (window.pennySession) return window.pennySession.restore();
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (saved?.ids?.length === 2 || saved?.setup?.key) return saved;
@@ -64,6 +65,7 @@ function readDemo() {
 }
 
 function saveDemo() {
+  if (window.pennySession) return window.pennySession.save(demo);
   try {
     sessionStorage.setItem(storageKey, JSON.stringify(demo));
   } catch {
@@ -88,7 +90,7 @@ async function api(path, body, key) {
     if (key) options.headers["Idempotency-Key"] = key;
     options.body = JSON.stringify(body);
   }
-  const response = await fetch(path, options);
+  const response = await (window.pennyRequest || fetch)(path, options);
   const data = await response.json();
   if (!response.ok) {
     const message = typeof data.detail === "string" ? data.detail : "Request rejected.";

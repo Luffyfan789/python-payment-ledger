@@ -288,3 +288,78 @@ def test_confirmed_reset_discards_an_unrecoverable_draft(page):
     assert fresh.value.status == 201
     expect(page.locator("#notice")).to_be_hidden()
     balances(page, "£10.00", "£0.00", 1)
+
+
+@pytest.mark.skipif(
+    not (os.getenv("GITHUB_ACTIONS") or os.getenv("PENNY_TEST_DEMO")),
+    reason="The browser build downloads Pyodide. Set PENNY_TEST_DEMO=1 to include it.",
+)
+def test_static_demo(browser, tmp_path):
+    """Serve only the release files under a project path, with no API server."""
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    from demo.build import build
+
+    build(tmp_path / "python-payment-ledger")
+    handler = partial(SimpleHTTPRequestHandler, directory=str(tmp_path))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        context = browser.new_context(locale="en-GB", reduced_motion="reduce",
+                                      viewport={"width": 375, "height": 812})
+        try:
+            tab = context.new_page()
+            errors, posts = [], []
+            context.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
+            context.on("requestfailed", lambda r: errors.append(f"{r.url} {r.failure}"))
+            tab.on("pageerror", lambda error: errors.append(str(error)))
+            tab.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+            tab.goto(f"http://127.0.0.1:{server.server_port}/python-payment-ledger/")
+            expect(tab.locator(".simulation")).to_contain_text("No real money")
+            expect(tab.locator("#send:enabled, #notice:not([hidden])")).to_be_visible(timeout=95000)
+            assert tab.locator("#send").is_enabled(), errors
+            balances(tab, "£10.00", "£0.00", 1)
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            amount = tab.get_by_label("Amount in pence")
+            amount.press_sequentially("e")
+            expect(tab.locator("#send")).to_be_disabled()
+            amount.fill("275")
+            expect(tab.locator("#send")).to_have_text("Send £2.75")
+            tab.locator("#send").click()
+            expect(tab.locator("#http")).to_have_text("HTTP 201")
+            balances(tab, "£7.25", "£2.75", 2)
+            tab.locator("#request summary").click()
+            original = tab.locator("#requestData dd").first.inner_text()
+            key = tab.locator("#requestData dd").last.inner_text()
+            tab.reload()
+            expect(tab.locator("#retry")).to_be_enabled(timeout=95000)
+            tab.locator("#retry").click()
+            expect(tab.locator("#http")).to_have_text("HTTP 200")
+            tab.locator("#request summary").click()
+            expect(tab.locator("#requestData dd").first).to_have_text(original)
+            balances(tab, "£7.25", "£2.75", 2)
+            tab.locator("#another").click()
+            amount.fill("1")
+            tab.locator("#advanced summary").click()
+            tab.locator("#key").fill(key)
+            tab.locator("#send").click()
+            expect(tab.locator("#keyError")).to_contain_text("HTTP 409")
+            tab.locator("#newKey").click()
+            amount.fill("10000")
+            tab.locator("#send").click()
+            expect(tab.locator("#amountError")).to_contain_text("insufficient funds")
+            balances(tab, "£7.25", "£2.75", 2)
+            tab.locator("#swap").click()
+            amount.fill("1")
+            tab.locator("#send").click()
+            balances(tab, "£7.26", "£2.74", 3)
+            tab.locator("#reset").click()
+            tab.get_by_role("dialog").get_by_role("button", name="Reset demo").click()
+            balances(tab, "£10.00", "£0.00", 1)
+            assert not posts, "A simulated payment left the browser"
+            assert not errors
+        finally:
+            context.close()
+            server.shutdown()
+            thread.join(timeout=5)
